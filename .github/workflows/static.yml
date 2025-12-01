@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Md Zlang Family's Kuching Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+        .chart-container { position: relative; width: 100%; max-width: 600px; margin: 0 auto; height: 300px; }
+        .timeline-line { position: absolute; left: 1.25rem; top: 0; bottom: 0; width: 2px; background-color: #e2e8f0; z-index: 0; }
+        .baby-mode-active .baby-friendly { border: 2px solid #ec4899; background-color: #fdf2f8; }
+        .baby-mode-active .not-baby-friendly { opacity: 0.5; }
+        .zone-badge-A { background-color: #dbeafe; color: #1e40af; } /* Blue - South */
+        .zone-badge-B { background-color: #fae8ff; color: #86198f; } /* Purple - City */
+        .zone-badge-C { background-color: #dcfce7; color: #166534; } /* Green - North */
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+    <!-- Chosen Palette: "Rainforest & River" (Emerald, Teal, Slate, with baby-friendly Pink accents) -->
+</head>
+<body class="text-slate-800">
+
+    <!-- Application Structure Plan: 
+         1. Dashboard Header: High-level trip stats (Pax, Transport, Theme).
+         2. Interactive Itinerary: The core experience. A timeline view switchable by Day. 
+            - Users can filter by activity type (Food, Prayer, Activity).
+            - "Baby Mode" toggle highlights AC/Nursing spots.
+         3. Zone Logistics Viz: Demonstrates the efficient flow (A->B->C) using Charts.
+         4. Budget & Info Center: Cost breakdown and essential prayer times.
+    -->
+
+    <div id="app" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Header Section -->
+        <header class="mb-8 text-center sm:text-left">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <div>
+                    <h1 class="text-3xl font-bold text-emerald-900 tracking-tight">Md Zlang Family's Kuching Trip</h1>
+                    <p class="text-slate-500 mt-2">Reference: KCH-DEC25-MZ • 16-18 Dec 2025</p>
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold">Strict Muslim Friendly</span>
+                        <span class="px-3 py-1 bg-pink-100 text-pink-700 rounded-full text-xs font-semibold">Baby Comfort Focus</span>
+                        <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold">Toyota Hiace Self-Drive</span>
+                    </div>
+                </div>
+                <div class="mt-4 sm:mt-0 flex flex-col items-end">
+                    <div class="text-right">
+                        <span class="block text-sm text-slate-400">Total Pax</span>
+                        <span class="text-2xl font-bold text-slate-800">7 Adults, 2 Infants</span>
+                    </div>
+                    <button id="babyToggle" class="mt-3 flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-pink-100 text-slate-600 hover:text-pink-600 rounded-lg transition-colors text-sm font-medium border border-slate-200">
+                        <span>👶 Baby Mode</span>
+                        <span id="babyStatus" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Left Column: Navigation & Logistics -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <!-- Day Navigator -->
+                <nav class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-4 bg-slate-50 border-b border-slate-100">
+                        <h3 class="font-semibold text-slate-700">Itinerary Days</h3>
+                    </div>
+                    <div class="p-2 space-y-1" id="dayNavContainer">
+                        <!-- Navigation items injected by JS -->
+                    </div>
+                </nav>
+
+                <!-- Zone Logistics Logic -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                    <h3 class="font-semibold text-slate-700 mb-2">Logistical Flow</h3>
+                    <p class="text-xs text-slate-500 mb-4">Optimized to reduce driving. Time distribution by Zone.</p>
+                    <div class="chart-container" style="height: 200px;">
+                        <canvas id="zoneChart"></canvas>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 mt-4 text-center text-xs">
+                        <div class="p-2 bg-blue-50 rounded text-blue-800"><strong>Zone A</strong><br>South/Airport</div>
+                        <div class="p-2 bg-purple-50 rounded text-purple-800"><strong>Zone B</strong><br>City Center</div>
+                        <div class="p-2 bg-green-50 rounded text-green-800"><strong>Zone C</strong><br>North/Satok</div>
+                    </div>
+                </div>
+
+                <!-- Prayer Times Widget -->
+                <div class="bg-emerald-900 text-white rounded-xl shadow-lg p-6">
+                    <h3 class="font-semibold text-emerald-100 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Prayer Times (Dec 16-18)
+                    </h3>
+                    <div class="space-y-3 text-sm">
+                        <div class="flex justify-between border-b border-emerald-800 pb-2"><span>Subuh</span> <span class="font-mono text-emerald-300">05:18 AM</span></div>
+                        <div class="flex justify-between border-b border-emerald-800 pb-2"><span>Syuruk</span> <span class="font-mono text-emerald-300">06:33 AM</span></div>
+                        <div class="flex justify-between border-b border-emerald-800 pb-2"><span>Zohor</span> <span class="font-mono text-emerald-300">12:34 PM</span></div>
+                        <div class="flex justify-between border-b border-emerald-800 pb-2"><span>Asar</span> <span class="font-mono text-emerald-300">03:59 PM</span></div>
+                        <div class="flex justify-between border-b border-emerald-800 pb-2"><span>Maghrib</span> <span class="font-mono text-emerald-300">06:35 PM</span></div>
+                        <div class="flex justify-between"><span>Isyak</span> <span class="font-mono text-emerald-300">07:50 PM</span></div>
+                    </div>
+                </div>
+
+                <!-- Driving & Parking Tips -->
+                <div class="bg-amber-50 rounded-xl border border-amber-100 p-6">
+                    <h3 class="font-semibold text-amber-800 mb-3">Hiace Driver Tips</h3>
+                    <ul class="space-y-3 text-sm text-amber-900">
+                        <li class="flex gap-2">
+                            <span class="text-amber-500">🅿️</span>
+                            <span><strong>Waterfront:</strong> Use Saujana Car Park (Multi-storey). Do not park roadside.</span>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="text-amber-500">🅿️</span>
+                            <span><strong>City Shopping:</strong> Plaza Merdeka Basement is best for Hiace.</span>
+                        </li>
+                        <li class="flex gap-2">
+                            <span class="text-amber-500">🅿️</span>
+                            <span><strong>Satok/North:</strong> Open-air parking is plentiful and free/cheap.</span>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Center/Right Column: Interactive Timeline -->
+            <div class="lg:col-span-2">
+                
+                <!-- Day Header -->
+                <div class="flex justify-between items-end mb-6">
+                    <div>
+                        <h2 id="currentDayTitle" class="text-2xl font-bold text-slate-800">Day 1: Arrival & Kampung Feast</h2>
+                        <p id="currentDayRoute" class="text-sm text-slate-500 mt-1">Airport (A) → City (B) → Kampung Boyan (C)</p>
+                    </div>
+                    <div class="hidden sm:block text-right">
+                        <div class="text-sm font-medium text-slate-400">Est. Daily Food Cost</div>
+                        <div id="dailyCostDisplay" class="text-xl font-bold text-emerald-600">RM 0</div>
+                    </div>
+                </div>
+
+                <!-- Timeline Container -->
+                <div class="relative pl-4 sm:pl-0" id="timelineContainer">
+                    <!-- Timeline items injected by JS -->
+                </div>
+
+                <!-- Cost Chart (Bottom) -->
+                <div class="mt-12 bg-white rounded-xl shadow-sm border border-slate-100 p-6">
+                    <h3 class="font-semibold text-slate-700 mb-4">Estimated Trip Budget Breakdown (Per Adult)</h3>
+                    <div class="chart-container">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                    <p class="text-center text-xs text-slate-400 mt-4">*Estimates exclude shopping and flight tickets.</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Data Storage: The Itinerary Source ---
+        // Based on the provided Report
+        const itineraryData = {
+            days: [
+                {
+                    id: 1,
+                    title: "Day 1: Arrival & Kampung Feast",
+                    date: "Tuesday, 16 Dec",
+                    route: "Airport (Zone A) → City (Zone B) → Kampung Boyan (Zone C)",
+                    activities: [
+                        { time: "12:40 PM", title: "Arrival at Kuching Airport", type: "transport", location: "KIA (Zone A)", cost: 0, details: "Pick up Toyota Hiace. Install baby seats.", baby: false, zone: "A" },
+                        { time: "01:30 PM", title: "Lunch: Serapi Corner", type: "food", location: "7th Mile (Zone A)", cost: 15, details: "Halal. Spacious for strollers. 10 mins from Airport. Try Mee Kolok.", baby: true, zone: "A" },
+                        { time: "03:00 PM", title: "Check-in & Zohor Prayer", type: "rest", location: "City Center Hotel (Zone B)", cost: 0, details: "Rest, freshen up, prayer.", baby: true, zone: "B" },
+                        { time: "05:30 PM", title: "Evening Walk: Waterfront", type: "activity", location: "Kuching Waterfront (Zone B)", cost: 0, details: "Park at Saujana Car Park. Stroll along river. Sunset photos.", baby: true, zone: "B" },
+                        { time: "06:38 PM", title: "Maghrib Prayer", type: "prayer", location: "Masjid India (Floating Mosque)", cost: 0, details: "Beautiful sunset spot on the river.", baby: false, zone: "B" },
+                        { time: "07:30 PM", title: "Dinner: My Village Barok", type: "food", location: "Kampung Boyan (Zone C)", cost: 35, details: "Authentic Tribal Food (Manok Pansuh, Linut). Strictly No Alcohol/Tuak. 15 min drive.", baby: false, zone: "C" },
+                        { time: "09:30 PM", title: "Return to Hotel", type: "transport", location: "City Center", cost: 0, details: "Rest for the night.", baby: true, zone: "B" }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Day 2: Cats, Souvenirs & Budget Feast",
+                    date: "Wednesday, 17 Dec",
+                    route: "City (B) → Petra Jaya (C) → Satok (C) → City (B)",
+                    activities: [
+                        { time: "09:00 AM", title: "Cat Museum (Muzium Kucing)", type: "activity", location: "Petra Jaya (Zone C)", cost: 3, details: "Fully AC, Carpeted (Safe for babies). Free Parking. 20 mins from City.", baby: true, zone: "C" },
+                        { time: "11:30 AM", title: "Lunch: Rumah Hijau", type: "food", location: "Jalan Rubber (Zone C)", cost: 12, details: "Nasi Campur (Malay Rice). Garden atmosphere.", baby: false, zone: "C" },
+                        { time: "01:00 PM", title: "Zohor Prayer", type: "prayer", location: "Masjid Bahagian (Satok)", cost: 0, details: "Nearby lunch spot.", baby: false, zone: "C" },
+                        { time: "02:00 PM", title: "Shopping: Main Bazaar & India St", type: "shopping", location: "City Center (Zone B)", cost: 0, details: "Park at Plaza Merdeka Basement. Buy Mats, Beads, Fabric. Use Plaza Merdeka for Nursing Room.", baby: true, zone: "B" },
+                        { time: "04:30 PM", title: "Tea Break: Kopi O Corner", type: "food", location: "Satok (Zone C)", cost: 5, details: "Local Kuih-Muih & Tea. 10 mins from City.", baby: false, zone: "C" },
+                        { time: "05:30 PM", title: "Rest & Nap", type: "rest", location: "Hotel (Zone B)", cost: 0, details: "Shower & Nap for babies.", baby: true, zone: "B" },
+                        { time: "07:30 PM", title: "Dinner: Kubah Ria Complex", type: "food", location: "Petra Jaya (Zone C)", cost: 10, details: "Super Cheap Feast. Mee Kolok (RM6), Satay (RM1). Open air by river.", baby: false, zone: "C" }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Day 3: Legendary Laksa, Tea by the Park & Departure",
+                    date: "Thursday, 18 Dec",
+                    route: "North (C) → South (A) → Departure",
+                    activities: [
+                        { time: "08:30 AM", title: "Breakfast: Mom's Laksa", type: "food", location: "Haji Taha (Zone C)", cost: 10, details: "Laksa Sarawak Special. The best breakfast in town.", baby: false, zone: "C" },
+                        { time: "10:00 AM", title: "Shopping: Medan Niaga Satok", type: "shopping", location: "Satok (Zone C)", cost: 0, details: "Buy Ikan Terubok Masin (Salted Fish) - box packing available.", baby: false, zone: "C" },
+                        { time: "11:30 AM", title: "Drive to Friendship Park Area", type: "transport", location: "Route to Zone A", cost: 0, details: "Move from North to South Zone (Near Airport).", baby: false, zone: "A" },
+                        { time: "12:00 PM", title: "Lunch: SCR (Singapore Chicken Rice)", type: "food", location: "Jalan Song (Zone A)", cost: 15, details: "Steamed/Roasted Chicken Rice. AC & very comfortable for babies.", baby: true, zone: "A" },
+                        { time: "01:30 PM", title: "Relax: CHAGEE @ Friendship Park", type: "activity", location: "Jalan Song (Zone A)", cost: 18, details: "The 'Most Beautiful Chagee' in Malaysia. Feed Koi fish.", baby: true, zone: "A" },
+                        { time: "03:00 PM", title: "Rest & Pray: Vivacity Megamall", type: "rest", location: "Jalan Wan Alwi (Zone A)", cost: 0, details: "Last AC break, Zohor Prayer at Surau, Diaper change.", baby: true, zone: "A" },
+                        { time: "04:30 PM", title: "Depart to Airport", type: "transport", location: "To KIA", cost: 0, details: "Very close to Vivacity.", baby: false, zone: "A" },
+                        { time: "05:00 PM", title: "Drop Off Hiace", type: "transport", location: "Kuching Airport (Zone A)", cost: 0, details: "Return rental. Check-in.", baby: false, zone: "A" },
+                        { time: "07:00 PM", title: "Flight to KL", type: "transport", location: "Depart", cost: 0, details: "Safe Travels!", baby: false, zone: "A" }
+                    ]
+                }
+            ]
+        };
+
+        // --- Application Logic ---
+
+        let currentDay = 1;
+        let babyMode = false;
+
+        function init() {
+            renderDayNav();
+            renderTimeline(currentDay);
+            renderCharts();
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            const btn = document.getElementById('babyToggle');
+            const status = document.getElementById('babyStatus');
+            btn.addEventListener('click', () => {
+                babyMode = !babyMode;
+                status.className = babyMode ? "w-2 h-2 rounded-full bg-pink-500" : "w-2 h-2 rounded-full bg-slate-400";
+                btn.className = babyMode 
+                    ? "mt-3 flex items-center gap-2 px-4 py-2 bg-pink-50 text-pink-700 rounded-lg transition-colors text-sm font-medium border border-pink-200" 
+                    : "mt-3 flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-pink-100 text-slate-600 hover:text-pink-600 rounded-lg transition-colors text-sm font-medium border border-slate-200";
+                
+                // Re-render timeline to show highlighting
+                renderTimeline(currentDay);
+                // Also toggle a class on body for global styling if needed
+                document.body.classList.toggle('baby-mode-active', babyMode);
+            });
+        }
+
+        function renderDayNav() {
+            const container = document.getElementById('dayNavContainer');
+            container.innerHTML = itineraryData.days.map(day => `
+                <button onclick="switchDay(${day.id})" 
+                    class="w-full text-left px-4 py-3 rounded-lg transition-all flex justify-between items-center ${currentDay === day.id ? 'bg-emerald-50 text-emerald-800 border-l-4 border-emerald-500 font-medium' : 'hover:bg-slate-50 text-slate-600'}">
+                    <div>
+                        <div class="text-xs uppercase tracking-wider opacity-70">${day.date}</div>
+                        <div>Day ${day.id}</div>
+                    </div>
+                    <svg class="w-4 h-4 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            `).join('');
+        }
+
+        function switchDay(id) {
+            currentDay = id;
+            renderDayNav();
+            renderTimeline(id);
+        }
+
+        function renderTimeline(dayId) {
+            const dayData = itineraryData.days.find(d => d.id === dayId);
+            const container = document.getElementById('timelineContainer');
+            
+            // Update Header
+            document.getElementById('currentDayTitle').innerText = dayData.title;
+            document.getElementById('currentDayRoute').innerText = dayData.route;
+
+            // Calculate Daily Cost
+            const dailyCost = dayData.activities.reduce((acc, curr) => acc + curr.cost, 0);
+            document.getElementById('dailyCostDisplay').innerText = `RM ${dailyCost}`;
+
+            // Render Items
+            container.innerHTML = `
+                <div class="timeline-line"></div>
+                <div class="space-y-6">
+                    ${dayData.activities.map(act => {
+                        let icon = '';
+                        let colorClass = '';
+                        let zoneClass = `zone-badge-${act.zone}`;
+                        
+                        switch(act.type) {
+                            case 'food': icon = '🍽️'; colorClass = 'bg-orange-50 border-orange-100'; break;
+                            case 'transport': icon = '🚐'; colorClass = 'bg-slate-50 border-slate-100'; break;
+                            case 'rest': icon = '🛌'; colorClass = 'bg-indigo-50 border-indigo-100'; break;
+                            case 'activity': icon = '📷'; colorClass = 'bg-emerald-50 border-emerald-100'; break;
+                            case 'shopping': icon = '🛍️'; colorClass = 'bg-pink-50 border-pink-100'; break;
+                            case 'prayer': icon = '🕌'; colorClass = 'bg-teal-50 border-teal-100'; break;
+                        }
+
+                        const babyHighlight = babyMode && act.baby ? 'baby-friendly ring-2 ring-pink-200 shadow-md' : '';
+                        const opacityClass = babyMode && !act.baby ? 'not-baby-friendly' : '';
+
+                        return `
+                        <div class="relative pl-8 sm:pl-12 group transition-all duration-300 ${opacityClass}">
+                            <!-- Timeline Dot -->
+                            <div class="absolute left-[1.25rem] -translate-x-1/2 w-4 h-4 rounded-full bg-white border-4 border-slate-300 group-hover:border-emerald-500 transition-colors z-10 mt-1.5"></div>
+                            
+                            <!-- Card -->
+                            <div class="bg-white rounded-xl p-5 border shadow-sm hover:shadow-md transition-all ${colorClass} ${babyHighlight}">
+                                <div class="flex justify-between items-start mb-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xl">${icon}</span>
+                                        <span class="text-sm font-bold text-slate-500 font-mono">${act.time}</span>
+                                        <span class="text-xs px-2 py-0.5 rounded ${zoneClass} font-bold">Zone ${act.zone}</span>
+                                    </div>
+                                    ${act.cost > 0 ? `<div class="text-sm font-bold text-slate-700">RM ${act.cost}</div>` : ''}
+                                </div>
+                                <h4 class="text-lg font-bold text-slate-800">${act.title}</h4>
+                                <div class="text-sm text-slate-600 mt-1 flex items-center gap-1">
+                                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                                    ${act.location}
+                                </div>
+                                <p class="text-sm text-slate-500 mt-2 italic border-l-2 border-slate-200 pl-3">
+                                    "${act.details}"
+                                </p>
+                                ${babyMode && act.baby ? `<div class="mt-2 text-xs font-semibold text-pink-600 flex items-center gap-1">👶 Baby Friendly Spot (AC/Nursing/Easy Access)</div>` : ''}
+                            </div>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderCharts() {
+            // Zone Chart
+            const ctxZone = document.getElementById('zoneChart').getContext('2d');
+            
+            // Calculate time spent in zones based on number of activities (Proxy for time)
+            const zoneCounts = { A: 0, B: 0, C: 0 };
+            itineraryData.days.forEach(day => {
+                day.activities.forEach(act => {
+                    if (zoneCounts[act.zone] !== undefined) zoneCounts[act.zone]++;
+                });
+            });
+
+            new Chart(ctxZone, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Zone A (South)', 'Zone B (City)', 'Zone C (North)'],
+                    datasets: [{
+                        data: [zoneCounts.A, zoneCounts.B, zoneCounts.C],
+                        backgroundColor: ['#93c5fd', '#e879f9', '#86efac'], // Tailwind blue-300, fuchsia-400, green-300
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Cost Chart
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            const dailyCosts = itineraryData.days.map(day => day.activities.reduce((sum, act) => sum + act.cost, 0));
+            const dayLabels = itineraryData.days.map(d => `Day ${d.id}`);
+
+            new Chart(ctxCost, {
+                type: 'bar',
+                data: {
+                    labels: dayLabels,
+                    datasets: [{
+                        label: 'Estimated Cost (RM/pax)',
+                        data: dailyCosts,
+                        backgroundColor: '#10b981',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // Run
+        init();
+
+    </script>
+    
+    <!-- Visualization & Content Choices:
+         1. Timeline: Chosen for the itinerary to clearly show the chronological flow and driving logic.
+         2. Zone Chart: Doughnut chart chosen to visualize the "Logistical Flow" (clustering activities by geography).
+         3. Cost Chart: Bar chart to give a quick visual estimate of daily spending.
+         4. Baby Mode: Interactive toggle (DOM manipulation) to filter/highlight content specifically for the user's constraints.
+         5. Color Coding: Used Zone-specific colors (Blue/Purple/Green) to reinforce the location grouping mentally.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used (except inline icons). NO Mermaid JS used. -->
+</body>
+</html>
